@@ -260,3 +260,218 @@ with st.expander("➕ 新增一筆紀錄", expanded=True):
       st.warning("請輸入大於 0 的金額！")
     else:
       sheet = get_worksheet()
+      sheet.append_row(
+          [str(date), clean_type, float(amount), float(final_balance), note]
+      )
+      st.success("已成功寫入 Google 試算表！")
+      st.rerun()
+
+# 6. 三大分頁：當月明細、總明細（含自動重算的編輯與刪除）、趨勢圖表
+tab_month, tab_all, tab_chart = st.tabs(
+    ["📅 當月明細", "📋 總明細", "📈 趨勢圖表"]
+)
+
+# --- 分頁一：當月明細 ---
+with tab_month:
+  if not df.empty:
+    df["月份"] = df["日期"].str.slice(0, 7)
+    available_months = sorted(df["月份"].unique(), reverse=True)
+
+    selected_month = st.selectbox("選擇要查看的月份", available_months)
+    month_df = df[df["月份"] == selected_month].drop(
+        columns=["月份", "試算表列號"]
+    )
+
+    m_income = month_df[month_df["類型"] == "收入"]["金額"].sum()
+    m_expense = month_df[month_df["類型"] == "支出"]["金額"].sum()
+    m_net = m_income - m_expense
+
+    st.markdown(f"#### {selected_month} 收支統計")
+    st.markdown(
+        f"""
+    <div class="metric-row">
+        <div class="metric-card">
+            <div class="metric-label">當月總收入 (+)</div>
+            <div class="metric-value" style="color: #5C8069;">${m_income:,.0f}</div>
+        </div>
+        <div class="metric-card">
+            <div class="metric-label">當月總支出 (-)</div>
+            <div class="metric-value" style="color: #B85D52;">${m_expense:,.0f}</div>
+        </div>
+    </div>
+    """,
+        unsafe_allow_html=True,
+    )
+
+    st.dataframe(month_df.iloc[::-1], use_container_width=True, hide_index=True)
+
+    # 奶茶色調的本月結餘提示卡片
+    if m_net < 0:
+      st.markdown(
+          f"""
+      <div style="background-color:#F7E6E3; border:1px solid #E5C2BC; border-radius:14px; padding:12px 16px; color:#9E473D; font-weight:700; margin-top:8px;">
+          本月總金額：-${abs(m_net):,.0f}（本月支出大於收入，淨減少 ${abs(m_net):,.0f}）
+      </div>
+      """,
+          unsafe_allow_html=True,
+      )
+    elif m_net > 0:
+      st.markdown(
+          f"""
+      <div style="background-color:#E5EFE8; border:1px solid #C2D8C9; border-radius:14px; padding:12px 16px; color:#426B51; font-weight:700; margin-top:8px;">
+          本月總金額：+${m_net:,.0f}（本月收入大於支出，淨增加 ${m_net:,.0f}）
+      </div>
+      """,
+          unsafe_allow_html=True,
+      )
+    else:
+      st.markdown(
+          """
+      <div style="background-color:#EFE8DC; border:1px solid #DFD3C0; border-radius:14px; padding:12px 16px; color:#5C4A3E; font-weight:700; margin-top:8px;">
+          本月總金額：$0（本月收支剛好打平）
+      </div>
+      """,
+          unsafe_allow_html=True,
+      )
+  else:
+    st.info("目前還沒有記帳紀錄，新增第一筆後就會自動建立當月統計！")
+
+# --- 分頁二：總明細（含自動計算餘額的編輯與刪除功能） ---
+with tab_all:
+  if not df.empty:
+    display_all_df = df.drop(columns=["月份", "試算表列號"], errors="ignore")
+    st.dataframe(
+        display_all_df.iloc[::-1], use_container_width=True, hide_index=True
+    )
+
+    st.divider()
+    with st.expander("✏️ 編輯 / 🗑️ 刪除歷史紀錄", expanded=False):
+      reversed_df = df.iloc[::-1]
+      row_options = {
+          row[
+              "試算表列號"
+          ]: f"第{row['試算表列號']}列 | {row['日期']} | {row['類型']} ${row['金額']:,.0f} | {row['備注']}"
+          for _, row in reversed_df.iterrows()
+      }
+
+      selected_row_num = st.selectbox(
+          "選擇要編輯或刪除的紀錄",
+          options=list(row_options.keys()),
+          format_func=lambda x: row_options[x],
+      )
+
+      target_idx = df.index[df["試算表列號"] == selected_row_num][0]
+      target_row = df.loc[target_idx]
+      prev_balance = (
+          float(df.loc[target_idx - 1, "餘額"]) if target_idx > 0 else 0.0
+      )
+
+      try:
+        default_date = datetime.strptime(
+            target_row["日期"][:10], "%Y-%m-%d"
+        ).date()
+      except ValueError:
+        default_date = datetime.today().date()
+
+      edit_date = st.date_input(
+          "修改日期", value=default_date, key=f"ed_date_{selected_row_num}"
+      )
+      edit_type = st.radio(
+          "修改類型",
+          ["支出", "收入"],
+          index=0 if target_row["類型"] == "支出" else 1,
+          horizontal=True,
+          key=f"ed_type_{selected_row_num}",
+      )
+      edit_amount = st.number_input(
+          "修改金額",
+          min_value=0.0,
+          value=float(target_row["金額"]),
+          step=10.0,
+          format="%.0f",
+          key=f"ed_amt_{selected_row_num}",
+      )
+
+      auto_edit_balance = (
+          prev_balance + edit_amount
+          if edit_type == "收入"
+          else prev_balance - edit_amount
+      )
+
+      edit_balance = st.number_input(
+          "修改該筆結算後餘額（已依修改金額自動重算，仍可手動調整）",
+          value=float(auto_edit_balance),
+          step=10.0,
+          format="%.0f",
+          key=f"ed_bal_{selected_row_num}_{edit_type}_{edit_amount}",
+      )
+      edit_note = st.text_input(
+          "修改備注",
+          value=str(target_row["備注"]),
+          key=f"ed_note_{selected_row_num}",
+      )
+
+      btn_col1, btn_col2 = st.columns(2)
+      with btn_col1:
+        if st.button(
+            "💾 儲存修改",
+            type="primary",
+            use_container_width=True,
+            key=f"save_{selected_row_num}",
+        ):
+          sheet = get_worksheet()
+          sheet.update(
+              f"A{selected_row_num}:E{selected_row_num}",
+              [[
+                  str(edit_date),
+                  edit_type,
+                  float(edit_amount),
+                  float(edit_balance),
+                  edit_note,
+              ]],
+          )
+          st.success("已成功更新該筆紀錄！")
+          st.rerun()
+
+      with btn_col2:
+        if st.button(
+            "🗑️ 刪除此筆紀錄",
+            use_container_width=True,
+            key=f"del_{selected_row_num}",
+        ):
+          sheet = get_worksheet()
+          sheet.delete_rows(int(selected_row_num))
+          st.success("已從 Google 試算表刪除此筆紀錄！")
+          st.rerun()
+
+      st.markdown("---")
+      if st.button(
+          "🔄 一鍵順延重算所有紀錄餘額（修改或刪除舊帳後點此同步）",
+          use_container_width=True,
+      ):
+        sheet = get_worksheet()
+        running_bal = 0.0
+        updated_balances = []
+        for _, r in df.iterrows():
+          if r["類型"] == "收入":
+            running_bal += float(r["金額"])
+          else:
+            running_bal -= float(r["金額"])
+          updated_balances.append([running_bal])
+        sheet.update(f"D2:D{len(df) + 1}", updated_balances)
+        st.success("已從第一筆到最後一筆全部重新計算並同步餘額！")
+        st.rerun()
+  else:
+    st.info("目前沒有任何紀錄。")
+
+# --- 分頁三：餘額與收支趨勢 ---
+with tab_chart:
+  if not df.empty:
+    st.subheader("總餘額變化走勢")
+    st.line_chart(df["餘額"], color="#8C6D53")
+
+    st.subheader("累計總收入 vs 累計總支出")
+    type_sum = df.groupby("類型")["金額"].sum()
+    st.bar_chart(type_sum, color="#B08D72")
+  else:
+    st.info("目前還沒有紀錄，新增一筆來看看走勢圖吧！")
