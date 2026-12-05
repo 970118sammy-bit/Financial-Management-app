@@ -6,7 +6,7 @@ import streamlit as st
 
 # 1. 設定手機版面友善的網頁標題與寬度
 st.set_page_config(
-    page_title="存錢桶", page_icon="🐷🐷", layout="centered"
+    page_title="記賬本", page_icon="🐷", layout="centered"
 )
 
 # 2. 連接 Google Sheets
@@ -44,7 +44,7 @@ def load_data():
 
 df = load_data()
 
-st.title("💰 隨身理財記帳本")
+st.title("🐷🐷 記賬本")
 
 # 3. 總覽儀表板（所有時間累計）
 total_income = df[df["類型"] == "收入"]["金額"].sum()
