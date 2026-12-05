@@ -4,9 +4,9 @@ from google.oauth2.service_account import Credentials
 import pandas as pd
 import streamlit as st
 
-# 1. 設定手機版面友善的網頁標題與寬度
+# 1. 設定手機版面友善的網頁標題與圖示
 st.set_page_config(
-    page_title="記賬本", page_icon="🐷", layout="centered"
+    page_title="🐷🐷 記賬本", page_icon="🐷", layout="centered"
 )
 
 # 2. 連接 Google Sheets
@@ -96,7 +96,7 @@ with st.expander("➕ 新增一筆紀錄", expanded=True):
       st.success("已成功寫入 Google 試算表！")
       st.rerun()
 
-# 5. 三大分頁：當月明細、總明細（含編輯與刪除）、餘額與收支趨勢
+# 5. 三大分頁：當月明細、總明細（含自動重算的編輯與刪除）、趨勢圖表
 tab_month, tab_all, tab_chart = st.tabs(
     ["📅 當月明細", "📋 總明細", "📈 趨勢圖表"]
 )
@@ -136,7 +136,7 @@ with tab_month:
   else:
     st.info("目前還沒有記帳紀錄，新增第一筆後就會自動建立當月統計！")
 
-# --- 分頁二：總明細（含編輯與刪除功能） ---
+# --- 分頁二：總明細（含自動計算餘額的編輯與刪除功能） ---
 with tab_all:
   if not df.empty:
     display_all_df = df.drop(columns=["月份", "試算表列號"], errors="ignore")
@@ -146,7 +146,6 @@ with tab_all:
 
     st.divider()
     with st.expander("✏️ 編輯 / 🗑️ 刪除歷史紀錄", expanded=False):
-      # 讓最新的紀錄排在選單最上面，方便選取剛記錯的帳
       reversed_df = df.iloc[::-1]
       row_options = {
           row[
@@ -161,8 +160,12 @@ with tab_all:
           format_func=lambda x: row_options[x],
       )
 
-      # 取得該筆紀錄的原始資料作為預設值
-      target_row = df[df["試算表列號"] == selected_row_num].iloc[0]
+      # 找到該筆紀錄在 df 中的位置，並取得上一筆紀錄的餘額作為基準
+      target_idx = df.index[df["試算表列號"] == selected_row_num][0]
+      target_row = df.loc[target_idx]
+      prev_balance = (
+          float(df.loc[target_idx - 1, "餘額"]) if target_idx > 0 else 0.0
+      )
 
       try:
         default_date = datetime.strptime(
@@ -189,12 +192,21 @@ with tab_all:
           format="%.0f",
           key=f"ed_amt_{selected_row_num}",
       )
+
+      # 根據上一筆餘額 + 修改後的類型與金額，自動重算該筆餘額
+      auto_edit_balance = (
+          prev_balance + edit_amount
+          if edit_type == "收入"
+          else prev_balance - edit_amount
+      )
+
+      # 使用動態 key 讓類型或金額變動時，餘額框能立刻刷新為最新計算結果，同時仍允許手動輸入修改
       edit_balance = st.number_input(
-          "修改該筆結算後餘額",
-          value=float(target_row["餘額"]),
+          "修改該筆結算後餘額（已依修改金額自動重算，仍可手動調整）",
+          value=float(auto_edit_balance),
           step=10.0,
           format="%.0f",
-          key=f"ed_bal_{selected_row_num}",
+          key=f"ed_bal_{selected_row_num}_{edit_type}_{edit_amount}",
       )
       edit_note = st.text_input(
           "修改備注",
@@ -211,7 +223,6 @@ with tab_all:
             key=f"save_{selected_row_num}",
         ):
           sheet = get_worksheet()
-          # 直接更新 Google 試算表對應列號的 A 欄到 E 欄
           sheet.update(
               f"A{selected_row_num}:E{selected_row_num}",
               [[
@@ -232,10 +243,28 @@ with tab_all:
             key=f"del_{selected_row_num}",
         ):
           sheet = get_worksheet()
-          # 直接從 Google 試算表刪除該整列
           sheet.delete_rows(int(selected_row_num))
           st.success("已從 Google 試算表刪除此筆紀錄！")
           st.rerun()
+
+      st.markdown("---")
+      if st.button(
+          "🔄 一鍵順延重算所有紀錄餘額（修改或刪除舊帳後點此同步）",
+          use_container_width=True,
+      ):
+        sheet = get_worksheet()
+        running_bal = 0.0
+        updated_balances = []
+        for _, r in df.iterrows():
+          if r["類型"] == "收入":
+            running_bal += float(r["金額"])
+          else:
+            running_bal -= float(r["金額"])
+          updated_balances.append([running_bal])
+        # 一次性批次更新 D2 到最後一列的餘額欄位
+        sheet.update(f"D2:D{len(df) + 1}", updated_balances)
+        st.success("已從第一筆到最後一筆全部重新計算並同步餘額！")
+        st.rerun()
   else:
     st.info("目前沒有任何紀錄。")
 
