@@ -13,18 +13,13 @@ st.set_page_config(
 st.markdown(
     """
 <style>
-/* 整體背景：護眼燕麥奶白 */
 .stApp {
     background-color: #F9F6F0;
     color: #4A3B32;
 }
-
-/* 隱藏預設頂部白條並融入背景 */
 header[data-testid="stHeader"] {
     background-color: rgba(249, 246, 240, 0.85);
 }
-
-/* 主標題置中與可可深棕字色 */
 h1 {
     text-align: center;
     color: #4A3B32 !important;
@@ -32,12 +27,9 @@ h1 {
     letter-spacing: 1px;
     padding-bottom: 0.5rem;
 }
-
 h2, h3, h4, p, label, .stMarkdown {
     color: #4A3B32 !important;
 }
-
-/* 頂部三張金融總覽卡片（手機版並排不折行） */
 .metric-row {
     display: flex;
     gap: 10px;
@@ -79,8 +71,6 @@ h2, h3, h4, p, label, .stMarkdown {
 .metric-card-highlight .metric-value {
     color: #FFFFFF;
 }
-
-/* 折疊面板（新增紀錄 / 編輯紀錄）卡片化 */
 div[data-testid="stExpander"] {
     background-color: #FFFDF9;
     border: 1px solid #E2D7C5 !important;
@@ -94,8 +84,6 @@ div[data-testid="stExpander"] summary {
     font-weight: 700 !important;
     padding: 12px 16px !important;
 }
-
-/* 輸入框與下拉選單圓角奶油風格 */
 div[data-baseweb="input"] > div,
 div[data-baseweb="select"] > div {
     background-color: #FAF7F2 !important;
@@ -103,20 +91,17 @@ div[data-baseweb="select"] > div {
     border-radius: 12px !important;
     color: #4A3B32 !important;
 }
-
-/* 類型單選按鈕（膠囊卡片化） */
 div[role="radiogroup"] {
-    gap: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
 }
 div[role="radiogroup"] > label {
     background-color: #EFE8DC;
     border: 1px solid #DFD3C0;
     border-radius: 20px;
-    padding: 6px 16px;
+    padding: 6px 14px;
     transition: all 0.2s ease;
 }
-
-/* 主要按鈕（烤茶棕膠囊按鈕） */
 button[kind="primary"] {
     background-color: #8C6D53 !important;
     color: #FFFFFF !important;
@@ -132,8 +117,6 @@ button[kind="primary"]:hover {
     background-color: #755841 !important;
     transform: translateY(-1px);
 }
-
-/* 次要按鈕（燕麥拿鐵膠囊按鈕） */
 button[kind="secondary"] {
     background-color: #EFE8DC !important;
     color: #4A3B32 !important;
@@ -144,8 +127,6 @@ button[kind="secondary"] {
 button[kind="secondary"]:hover {
     background-color: #E4D9C7 !important;
 }
-
-/* 分頁標籤（Tabs）美化 */
 button[data-baseweb="tab"] {
     background-color: transparent !important;
     color: #7A6455 !important;
@@ -157,8 +138,6 @@ button[data-baseweb="tab"][aria-selected="true"] {
     font-weight: 800 !important;
     border-bottom-color: #8C6D53 !important;
 }
-
-/* 分隔線淡化 */
 hr {
     border-color: #E6DCCB !important;
 }
@@ -172,6 +151,7 @@ SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/drive",
 ]
+PAYMENT_METHODS = ["Line Pay", "街口支付", "iPass MONEY", "現金"]
 
 
 @st.cache_resource
@@ -188,7 +168,15 @@ def load_data():
   records = sheet.get_all_records()
   if not records:
     return pd.DataFrame(
-        columns=["試算表列號", "日期", "類型", "金額", "餘額", "備注"]
+        columns=[
+            "試算表列號",
+            "日期",
+            "類型",
+            "金額",
+            "餘額",
+            "備注",
+            "付款類型",
+        ]
     )
   df = pd.DataFrame(records)
   df.insert(0, "試算表列號", range(2, len(df) + 2))
@@ -196,6 +184,11 @@ def load_data():
   df["金額"] = pd.to_numeric(df["金額"], errors="coerce").fillna(0)
   df["餘額"] = pd.to_numeric(df["餘額"], errors="coerce").fillna(0)
   df["備注"] = df["備注"].astype(str)
+  # 防呆處理：若舊資料尚未填寫付款類型，預設顯示為「現金」
+  if "付款類型" not in df.columns:
+    df["付款類型"] = "現金"
+  else:
+    df["付款類型"] = df["付款類型"].replace("", "現金").astype(str)
   return df
 
 
@@ -203,7 +196,7 @@ df = load_data()
 
 st.title("🐷🐷 記賬本")
 
-# 4. 總覽儀表板（奶茶風三卡片：所有時間累計）
+# 4. 總覽儀表板（奶茶風三卡片）
 total_income = df[df["類型"] == "收入"]["金額"].sum()
 total_expense = df[df["類型"] == "支出"]["金額"].sum()
 current_balance = float(df["餘額"].iloc[-1]) if not df.empty else 0.0
@@ -228,11 +221,15 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# 5. 新增收支區塊（即時自動計算餘額 + 支援中文注音/拼音輸入）
+# 5. 新增收支區塊（含付款類型選擇）
 with st.expander("➕ 新增一筆紀錄", expanded=True):
   date = st.date_input("日期", datetime.today())
   trans_type = st.radio(
       "類型", ["支出 (-)", "收入 (+)"], horizontal=True
+  )
+
+  payment_method = st.radio(
+      "付款類型", PAYMENT_METHODS, horizontal=True
   )
 
   amount = st.number_input("金額", min_value=0.0, step=10.0, format="%.0f")
@@ -260,13 +257,19 @@ with st.expander("➕ 新增一筆紀錄", expanded=True):
       st.warning("請輸入大於 0 的金額！")
     else:
       sheet = get_worksheet()
-      sheet.append_row(
-          [str(date), clean_type, float(amount), float(final_balance), note]
-      )
+      # 依照 A1~F1 順序寫入：日期、類型、金額、餘額、備注、付款類型
+      sheet.append_row([
+          str(date),
+          clean_type,
+          float(amount),
+          float(final_balance),
+          note,
+          payment_method,
+      ])
       st.success("已成功寫入 Google 試算表！")
       st.rerun()
 
-# 6. 三大分頁：當月明細、總明細（含自動重算的編輯與刪除）、趨勢圖表
+# 6. 三大分頁：當月明細、總明細、趨勢圖表
 tab_month, tab_all, tab_chart = st.tabs(
     ["📅 當月明細", "📋 總明細", "📈 趨勢圖表"]
 )
@@ -305,7 +308,6 @@ with tab_month:
 
     st.dataframe(month_df.iloc[::-1], use_container_width=True, hide_index=True)
 
-    # 奶茶色調的本月結餘提示卡片
     if m_net < 0:
       st.markdown(
           f"""
@@ -336,7 +338,7 @@ with tab_month:
   else:
     st.info("目前還沒有記帳紀錄，新增第一筆後就會自動建立當月統計！")
 
-# --- 分頁二：總明細（含自動計算餘額的編輯與刪除功能） ---
+# --- 分頁二：總明細（含編輯與刪除功能） ---
 with tab_all:
   if not df.empty:
     display_all_df = df.drop(columns=["月份", "試算表列號"], errors="ignore")
@@ -350,7 +352,7 @@ with tab_all:
       row_options = {
           row[
               "試算表列號"
-          ]: f"第{row['試算表列號']}列 | {row['日期']} | {row['類型']} ${row['金額']:,.0f} | {row['備注']}"
+          ]: f"第{row['試算表列號']}列 | {row['日期']} | {row['付款類型']} | {row['類型']} ${row['金額']:,.0f} | {row['備注']}"
           for _, row in reversed_df.iterrows()
       }
 
@@ -383,6 +385,21 @@ with tab_all:
           horizontal=True,
           key=f"ed_type_{selected_row_num}",
       )
+
+      current_pm = target_row["付款類型"]
+      pm_index = (
+          PAYMENT_METHODS.index(current_pm)
+          if current_pm in PAYMENT_METHODS
+          else 3
+      )
+      edit_payment = st.radio(
+          "修改付款類型",
+          PAYMENT_METHODS,
+          index=pm_index,
+          horizontal=True,
+          key=f"ed_pm_{selected_row_num}",
+      )
+
       edit_amount = st.number_input(
           "修改金額",
           min_value=0.0,
@@ -420,14 +437,16 @@ with tab_all:
             key=f"save_{selected_row_num}",
         ):
           sheet = get_worksheet()
+          # 同步更新 A 欄到 F 欄
           sheet.update(
-              f"A{selected_row_num}:E{selected_row_num}",
+              f"A{selected_row_num}:F{selected_row_num}",
               [[
                   str(edit_date),
                   edit_type,
                   float(edit_amount),
                   float(edit_balance),
                   edit_note,
+                  edit_payment,
               ]],
           )
           st.success("已成功更新該筆紀錄！")
@@ -469,6 +488,14 @@ with tab_chart:
   if not df.empty:
     st.subheader("總餘額變化走勢")
     st.line_chart(df["餘額"], color="#8C6D53")
+
+    st.subheader("各付款方式支出統計")
+    expense_df = df[df["類型"] == "支出"]
+    if not expense_df.empty:
+      pm_sum = expense_df.groupby("付款類型")["金額"].sum()
+      st.bar_chart(pm_sum, color="#C86D61")
+    else:
+      st.info("目前還沒有支出紀錄。")
 
     st.subheader("累計總收入 vs 累計總支出")
     type_sum = df.groupby("類型")["金額"].sum()
