@@ -9,123 +9,101 @@ st.set_page_config(
     page_title="🐷🐷 記賬本", page_icon="🐷", layout="centered"
 )
 
-# 2. 注入「日系抹茶＋韓系奶油手帳風」自訂 CSS 樣式
+# 2. 注入「柔和奶茶風」自訂 CSS 樣式
 st.markdown(
     """
 <style>
-/* 整體背景：韓系奶油白與燕麥微漸層 */
+/* 整體背景：護眼燕麥奶白微漸層 */
 .stApp {
-    background-color: #FAF7F2;
-    background-image: linear-gradient(180deg, #FAF7F2 0%, #F3EDE2 100%);
-    color: #5C4B42;
+    background-color: #FAF6F0;
+    background-image: linear-gradient(180deg, #FAF6F0 0%, #F3ECE1 100%);
+    color: #4A3B32;
 }
 
-/* 隱藏預設頂部白條並融入奶油背景 */
+/* 隱藏預設頂部白條並融入背景 */
 header[data-testid="stHeader"] {
-    background-color: rgba(250, 247, 242, 0.85);
+    background-color: rgba(250, 246, 240, 0.85);
 }
 
-/* 主標題：深咖啡手帳字色 */
+/* 主標題：溫潤可可深棕 */
 h1 {
     text-align: center;
-    color: #5C4B42 !important;
+    color: #4A3B32 !important;
     font-weight: 800 !important;
     letter-spacing: 1.5px;
-    padding-bottom: 0.2rem;
+    padding-bottom: 0.5rem;
 }
 
 h2, h3, h4, p, label, .stMarkdown {
-    color: #5C4B42 !important;
+    color: #4A3B32 !important;
 }
 
-/* 小豬吉祥物手帳歡迎橫幅 */
-.piggy-banner {
-    background: linear-gradient(90deg, #F5EFE6 0%, #EBF0E4 100%);
-    border: 1.5px dashed #C5B39E;
-    border-radius: 18px;
-    padding: 10px 14px;
-    text-align: center;
-    font-size: 0.88rem;
-    font-weight: 600;
-    color: #5C4B42;
-    margin-bottom: 14px;
-    box-shadow: 0 3px 10px rgba(92, 75, 66, 0.04);
-}
-
-/* 頂部三張圓角奶油總覽卡片 */
+/* 頂部三張金融總覽卡片（手機版並排不折行） */
 .metric-row {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     justify-content: space-between;
     margin-bottom: 14px;
 }
-.metric-card-income {
+.metric-card {
     flex: 1;
-    background-color: #EDF2E6; /* 淡抹茶綠 */
-    border: 1.5px solid #C8D4B8;
+    background: linear-gradient(135deg, #EFE6D8 0%, #F6EFE4 100%);
+    border: 1px solid #FFFFFF;
     border-radius: 18px;
-    padding: 12px 6px;
+    padding: 12px 8px;
     text-align: center;
-    box-shadow: 0 3px 10px rgba(163, 177, 138, 0.15);
+    box-shadow: 0 4px 12px rgba(140, 109, 83, 0.08);
 }
-.metric-card-expense {
-    flex: 1;
-    background-color: #F8EAE6; /* 淡蜜桃粉 */
-    border: 1.5px solid #E8C1B8;
-    border-radius: 18px;
-    padding: 12px 6px;
-    text-align: center;
-    box-shadow: 0 3px 10px rgba(232, 193, 184, 0.18);
-}
-.metric-card-balance {
+.metric-card-highlight {
     flex: 1.15;
-    background: linear-gradient(135deg, #98A882 0%, #B0BFA0 100%); /* 抹茶綠主卡 */
-    border: 1.5px solid #FFFFFF;
+    background: linear-gradient(135deg, #A48266 0%, #C2A385 100%);
+    border: 1px solid #FFFFFF;
     border-radius: 18px;
-    padding: 12px 6px;
+    padding: 12px 8px;
     text-align: center;
-    box-shadow: 0 5px 14px rgba(152, 168, 130, 0.28);
+    box-shadow: 0 6px 16px rgba(164, 130, 102, 0.25);
 }
 .metric-label {
-    font-size: 0.76rem;
-    color: #5C4B42;
+    font-size: 0.78rem;
+    color: #5C493E;
     margin-bottom: 4px;
-    font-weight: 700;
+    font-weight: 600;
 }
 .metric-value {
-    font-size: 1.1rem;
+    font-size: 1.15rem;
     font-weight: 800;
-    color: #5C4B42;
+    color: #4A3B32;
 }
-.metric-card-balance .metric-label {
-    color: #FAF7F2;
+.metric-card-highlight .metric-label {
+    color: #FFFFFF;
+    opacity: 0.95;
 }
-.metric-card-balance .metric-value {
+.metric-card-highlight .metric-value {
     color: #FFFFFF;
 }
 
-/* 折疊面板（新增紀錄 / 編輯紀錄）圓角奶油卡片 */
+/* 折疊面板（新增紀錄 / 編輯紀錄）奶油卡片化 */
 div[data-testid="stExpander"] {
     background-color: #FFFDF9;
-    border: 1.5px solid #E2D5C3 !important;
+    border: 1px solid #E5D7C3 !important;
     border-radius: 22px !important;
-    box-shadow: 0 4px 14px rgba(92, 75, 66, 0.05);
+    box-shadow: 0 4px 16px rgba(74, 59, 50, 0.04);
     overflow: hidden;
 }
 div[data-testid="stExpander"] summary {
-    background: linear-gradient(90deg, #EFE6D8 0%, #E7DEC8 100%);
-    color: #5C4B42 !important;
+    background: linear-gradient(90deg, #F3EAE0 0%, #EBE0D2 100%);
+    color: #4A3B32 !important;
     font-weight: 700 !important;
     padding: 12px 18px !important;
 }
 
-/* 輸入框與下拉選單圓角燕麥風格 */
+/* 輸入框與下拉選單圓角奶茶風格 */
 div[data-baseweb="input"] > div,
 div[data-baseweb="select"] > div {
     background-color: #FAF7F2 !important;
-    border: 1.5px solid #D9CBB8 !important;
+    border: 1px solid #DECDB8 !important;
     border-radius: 14px !important;
-    color: #5C4B42 !important;
+    color: #4A3B32 !important;
 }
 
 /* 類型與付款方式膠囊按鈕 */
@@ -134,59 +112,59 @@ div[role="radiogroup"] {
     flex-wrap: wrap;
 }
 div[role="radiogroup"] > label {
-    background-color: #F4EDE2;
-    border: 1px solid #DFD2C0;
+    background-color: #F3EAE0;
+    border: 1px solid #E3D3BF;
     border-radius: 20px;
     padding: 6px 14px;
     transition: all 0.2s ease;
-    color: #5C4B42 !important;
+    color: #4A3B32 !important;
 }
 
-/* 主要按鈕（抹茶奶油膠囊按鈕） */
+/* 主要按鈕（烤茶奶茶漸層膠囊按鈕） */
 button[kind="primary"] {
-    background: linear-gradient(90deg, #93A67C 0%, #A9BA94 100%) !important;
+    background: linear-gradient(90deg, #9C7A5E 0%, #B8977A 100%) !important;
     color: #FFFFFF !important;
     border: none !important;
     border-radius: 24px !important;
     padding: 0.6rem 1.2rem !important;
     font-weight: 700 !important;
     letter-spacing: 0.5px;
-    box-shadow: 0 4px 12px rgba(147, 166, 124, 0.3) !important;
+    box-shadow: 0 4px 12px rgba(156, 122, 94, 0.28) !important;
     transition: all 0.2s ease !important;
 }
 button[kind="primary"]:hover {
-    background: linear-gradient(90deg, #82946C 0%, #98A882 100%) !important;
+    background: linear-gradient(90deg, #88684E 0%, #A68568 100%) !important;
     transform: translateY(-1px);
 }
 
-/* 次要按鈕（燕麥奶茶膠囊按鈕） */
+/* 次要按鈕（燕麥奶膠囊按鈕） */
 button[kind="secondary"] {
-    background-color: #EFE6D8 !important;
-    color: #5C4B42 !important;
-    border: 1px solid #D6C6B2 !important;
+    background-color: #F3EAE0 !important;
+    color: #4A3B32 !important;
+    border: 1px solid #DCCBB6 !important;
     border-radius: 24px !important;
     font-weight: 600 !important;
 }
 button[kind="secondary"]:hover {
-    background-color: #E4D7C5 !important;
+    background-color: #E7DACB !important;
 }
 
 /* 分頁標籤（Tabs）美化 */
 button[data-baseweb="tab"] {
     background-color: transparent !important;
-    color: #857368 !important;
+    color: #826E60 !important;
     font-weight: 600 !important;
     border-radius: 12px 12px 0 0 !important;
 }
 button[data-baseweb="tab"][aria-selected="true"] {
-    color: #6B8054 !important;
+    color: #6E5038 !important;
     font-weight: 800 !important;
-    border-bottom-color: #93A67C !important;
+    border-bottom-color: #A48266 !important;
 }
 
 /* 分隔線 */
 hr {
-    border-color: #E2D5C3 !important;
+    border-color: #E5D7C3 !important;
 }
 </style>
 """,
@@ -240,13 +218,10 @@ def load_data():
 
 df = load_data()
 
+# 主標題（已移除下方虛線標語框）
 st.title("🐷🐷 記賬本")
-st.markdown(
-    '<div class="piggy-banner">🐷 每天一點點小紀錄，陪你一起存下生活的溫柔與美好 ✨</div>',
-    unsafe_allow_html=True,
-)
 
-# 4. 總覽儀表板（抹茶奶油三卡片）
+# 4. 總覽儀表板（柔和奶茶風三卡片：所有時間累計）
 total_income = df[df["類型"] == "收入"]["金額"].sum()
 total_expense = df[df["類型"] == "支出"]["金額"].sum()
 current_balance = float(df["餘額"].iloc[-1]) if not df.empty else 0.0
@@ -254,16 +229,16 @@ current_balance = float(df["餘額"].iloc[-1]) if not df.empty else 0.0
 st.markdown(
     f"""
 <div class="metric-row">
-    <div class="metric-card-income">
-        <div class="metric-label">🌿 累計總收入</div>
-        <div class="metric-value" style="color: #5A7243;">${total_income:,.0f}</div>
+    <div class="metric-card">
+        <div class="metric-label">累計總收入 (+)</div>
+        <div class="metric-value" style="color: #5C8069;">${total_income:,.0f}</div>
     </div>
-    <div class="metric-card-expense">
-        <div class="metric-label">🍑 累計總支出</div>
-        <div class="metric-value" style="color: #A85D52;">${total_expense:,.0f}</div>
+    <div class="metric-card">
+        <div class="metric-label">累計總支出 (-)</div>
+        <div class="metric-value" style="color: #B85D52;">${total_expense:,.0f}</div>
     </div>
-    <div class="metric-card-balance">
-        <div class="metric-label">🐷 目前總餘額</div>
+    <div class="metric-card-highlight">
+        <div class="metric-label">目前總餘額</div>
         <div class="metric-value">${current_balance:,.0f}</div>
     </div>
 </div>
@@ -271,13 +246,12 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# 5. 新增收支區塊（即時自動計算餘額 + 付款類型選擇）
-with st.expander("➕ 新增一筆手帳紀錄", expanded=True):
+# 5. 新增收支區塊（含付款類型選擇與即時餘額計算）
+with st.expander("➕ 新增一筆紀錄", expanded=True):
   date = st.date_input("日期", datetime.today())
   trans_type = st.radio(
       "類型", ["支出 (-)", "收入 (+)"], horizontal=True
   )
-
   payment_method = st.radio(
       "付款類型", PAYMENT_METHODS, horizontal=True
   )
@@ -299,10 +273,10 @@ with st.expander("➕ 新增一筆手帳紀錄", expanded=True):
   )
 
   note = st.text_input(
-      "備注（支援中文注音、拼音輸入）", placeholder="例如：抹茶拿鐵、午餐便當、薪資入帳"
+      "備注（支援中文注音、拼音輸入）", placeholder="例如：午餐便當、薪資入帳"
   )
 
-  if st.button("🐷 儲存這筆紀錄", type="primary", use_container_width=True):
+  if st.button("儲存紀錄", type="primary", use_container_width=True):
     if amount <= 0:
       st.warning("請輸入大於 0 的金額！")
     else:
@@ -315,12 +289,12 @@ with st.expander("➕ 新增一筆手帳紀錄", expanded=True):
           note,
           payment_method,
       ])
-      st.success("已成功寫入小豬手帳試算表！")
+      st.success("已成功寫入 Google 試算表！")
       st.rerun()
 
-# 6. 三大分頁：當月明細、總明細（含自動重算的編輯與刪除）、統計圖表
+# 6. 三大分頁：當月明細、總明細（含自動重算的編輯與刪除）、趨勢圖表
 tab_month, tab_all, tab_chart = st.tabs(
-    ["📅 當月明細", "📋 總明細", "📊 收支統計"]
+    ["📅 當月明細", "📋 總明細", "📈 趨勢圖表"]
 )
 
 # --- 分頁一：當月明細 ---
@@ -338,17 +312,17 @@ with tab_month:
     m_expense = month_df[month_df["類型"] == "支出"]["金額"].sum()
     m_net = m_income - m_expense
 
-    st.markdown(f"#### {selected_month} 手帳統計")
+    st.markdown(f"#### {selected_month} 收支統計")
     st.markdown(
         f"""
     <div class="metric-row">
-        <div class="metric-card-income">
-            <div class="metric-label">🌿 當月總收入 (+)</div>
-            <div class="metric-value" style="color: #5A7243;">${m_income:,.0f}</div>
+        <div class="metric-card">
+            <div class="metric-label">當月總收入 (+)</div>
+            <div class="metric-value" style="color: #5C8069;">${m_income:,.0f}</div>
         </div>
-        <div class="metric-card-expense">
-            <div class="metric-label">🍑 當月總支出 (-)</div>
-            <div class="metric-value" style="color: #A85D52;">${m_expense:,.0f}</div>
+        <div class="metric-card">
+            <div class="metric-label">當月總支出 (-)</div>
+            <div class="metric-value" style="color: #B85D52;">${m_expense:,.0f}</div>
         </div>
     </div>
     """,
@@ -357,12 +331,11 @@ with tab_month:
 
     st.dataframe(month_df.iloc[::-1], use_container_width=True, hide_index=True)
 
-    # 抹茶奶油色調的本月結餘提示卡片
     if m_net < 0:
       st.markdown(
           f"""
-      <div style="background-color:#F8EAE6; border:1.5px solid #E8C1B8; border-radius:16px; padding:12px 16px; color:#9E4D42; font-weight:700; margin-top:8px;">
-          🍑 本月總金額：-${abs(m_net):,.0f}（本月支出大於收入，淨減少 ${abs(m_net):,.0f}）
+      <div style="background-color:#F7E6E3; border:1px solid #E5C2BC; border-radius:14px; padding:12px 16px; color:#9E473D; font-weight:700; margin-top:8px;">
+          本月總金額：-${abs(m_net):,.0f}（本月支出大於收入，淨減少 ${abs(m_net):,.0f}）
       </div>
       """,
           unsafe_allow_html=True,
@@ -370,8 +343,8 @@ with tab_month:
     elif m_net > 0:
       st.markdown(
           f"""
-      <div style="background-color:#EDF2E6; border:1.5px solid #C8D4B8; border-radius:16px; padding:12px 16px; color:#4D6636; font-weight:700; margin-top:8px;">
-          🌿 本月總金額：+${m_net:,.0f}（本月收入大於支出，淨增加 ${m_net:,.0f}）
+      <div style="background-color:#E5EFE8; border:1px solid #C2D8C9; border-radius:14px; padding:12px 16px; color:#426B51; font-weight:700; margin-top:8px;">
+          本月總金額：+${m_net:,.0f}（本月收入大於支出，淨增加 ${m_net:,.0f}）
       </div>
       """,
           unsafe_allow_html=True,
@@ -379,8 +352,8 @@ with tab_month:
     else:
       st.markdown(
           """
-      <div style="background-color:#EFE6D8; border:1.5px solid #D9CBB8; border-radius:16px; padding:12px 16px; color:#5C4B42; font-weight:700; margin-top:8px;">
-          🐷 本月總金額：$0（本月收支剛好打平）
+      <div style="background-color:#EFE8DC; border:1px solid #DFD3C0; border-radius:14px; padding:12px 16px; color:#5C4A3E; font-weight:700; margin-top:8px;">
+          本月總金額：$0（本月收支剛好打平）
       </div>
       """,
           unsafe_allow_html=True,
@@ -536,18 +509,18 @@ with tab_all:
 with tab_chart:
   if not df.empty:
     st.subheader("總餘額變化走勢")
-    st.line_chart(df["餘額"], color="#93A67C")
+    st.line_chart(df["餘額"], color="#9C7A5E")
 
     st.subheader("各付款方式支出統計")
     expense_df = df[df["類型"] == "支出"]
     if not expense_df.empty:
       pm_sum = expense_df.groupby("付款類型")["金額"].sum()
-      st.bar_chart(pm_sum, color="#D99B8E")
+      st.bar_chart(pm_sum, color="#C86D61")
     else:
       st.info("目前還沒有支出紀錄。")
 
     st.subheader("累計總收入 vs 累計總支出")
     type_sum = df.groupby("類型")["金額"].sum()
-    st.bar_chart(type_sum, color="#C5B39E")
+    st.bar_chart(type_sum, color="#B8977A")
   else:
     st.info("目前還沒有紀錄，新增一筆來看看走勢圖吧！")
