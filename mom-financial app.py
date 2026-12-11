@@ -107,20 +107,6 @@ div[data-baseweb="select"] > div {
     color: #4A3B32 !important;
 }
 
-/* 付款方式膠囊按鈕 */
-div[role="radiogroup"] {
-    gap: 8px;
-    flex-wrap: wrap;
-}
-div[role="radiogroup"] > label {
-    background-color: #F3EAE0;
-    border: 1px solid #E3D3BF;
-    border-radius: 20px;
-    padding: 6px 14px;
-    transition: all 0.2s ease;
-    color: #4A3B32 !important;
-}
-
 /* 主要按鈕（烤茶奶茶漸層膠囊按鈕） */
 button[kind="primary"] {
     background: linear-gradient(90deg, #9C7A5E 0%, #B8977A 100%) !important;
@@ -177,7 +163,6 @@ SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/drive",
 ]
-PAYMENT_METHODS = ["Line Pay", "街口支付", "iPass MONEY", "現金"]
 
 
 @st.cache_resource
@@ -193,34 +178,16 @@ def load_data():
   sheet = get_worksheet()
   records = sheet.get_all_records()
   if not records:
-    return pd.DataFrame(
-        columns=[
-            "試算表列號",
-            "日期",
-            "類型",
-            "金額",
-            "餘額",
-            "備注",
-            "付款類型",
-        ]
-    )
+    return pd.DataFrame(columns=["試算表列號", "日期", "金額", "備注"])
   df = pd.DataFrame(records)
   df.insert(0, "試算表列號", range(2, len(df) + 2))
   df["日期"] = df["日期"].astype(str)
   df["金額"] = pd.to_numeric(df["金額"], errors="coerce").fillna(0)
   df["備注"] = df["備注"].astype(str)
-  if "付款類型" not in df.columns:
-    df["付款類型"] = "現金"
-  else:
-    df["付款類型"] = df["付款類型"].replace("", "現金").astype(str)
   return df
 
 
-df = load_data()
-# 只篩選並統計支出紀錄
-expense_df = (
-    df[df["類型"] == "支出"].copy() if "類型" in df.columns else df.copy()
-)
+expense_df = load_data()
 
 st.title("奇🐔 記賬本")
 
@@ -249,12 +216,9 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# 5. 新增支出區塊
+# 5. 新增支出區塊（極簡 3 欄位：日期、金額、備注）
 with st.expander("➕ 新增一筆支出", expanded=True):
   date = st.date_input("日期", datetime.today())
-  payment_method = st.radio(
-      "付款類型", PAYMENT_METHODS, horizontal=True
-  )
   amount = st.number_input("支出金額", min_value=0.0, step=10.0, format="%.0f")
   note = st.text_input(
       "備注（支援中文注音、拼音輸入）", placeholder="例如：午餐便當、飲料、交通"
@@ -265,14 +229,8 @@ with st.expander("➕ 新增一筆支出", expanded=True):
       st.warning("請輸入大於 0 的金額！")
     else:
       sheet = get_worksheet()
-      sheet.append_row([
-          str(date),
-          "支出",
-          float(amount),
-          0.0,
-          note,
-          payment_method,
-      ])
+      # 寫入 A~C 欄：日期、金額、備注
+      sheet.append_row([str(date), float(amount), note])
       st.success("已成功儲存支出紀錄！")
       st.rerun()
 
@@ -281,7 +239,7 @@ tab_month, tab_all, tab_chart = st.tabs(
     ["📅 當月明細", "📋 總明細", "📊 支出統計"]
 )
 
-DISPLAY_COLS = ["日期", "付款類型", "金額", "備注"]
+DISPLAY_COLS = ["日期", "金額", "備注"]
 
 # --- 分頁一：當月明細 ---
 with tab_month:
@@ -299,7 +257,6 @@ with tab_month:
         hide_index=True,
     )
 
-    # 柔和奶茶風提示框顯示本月總花費
     st.markdown(
         f"""
     <div style="background: linear-gradient(90deg, #F3EAE0 0%, #FAF4EC 100%); border: 1px solid #E3D3BF; border-radius: 16px; padding: 14px 18px; color: #4A3B32; font-weight: 700; margin-top: 8px; text-align: center;">
@@ -326,7 +283,7 @@ with tab_all:
       row_options = {
           row[
               "試算表列號"
-          ]: f"第{row['試算表列號']}列 | {row['日期']} | {row['付款類型']} | ${row['金額']:,.0f} | {row['備注']}"
+          ]: f"第{row['試算表列號']}列 | {row['日期']} | ${row['金額']:,.0f} | {row['備注']}"
           for _, row in reversed_df.iterrows()
       }
 
@@ -349,20 +306,6 @@ with tab_all:
 
       edit_date = st.date_input(
           "修改日期", value=default_date, key=f"ed_date_{selected_row_num}"
-      )
-
-      current_pm = target_row["付款類型"]
-      pm_index = (
-          PAYMENT_METHODS.index(current_pm)
-          if current_pm in PAYMENT_METHODS
-          else 3
-      )
-      edit_payment = st.radio(
-          "修改付款類型",
-          PAYMENT_METHODS,
-          index=pm_index,
-          horizontal=True,
-          key=f"ed_pm_{selected_row_num}",
       )
 
       edit_amount = st.number_input(
@@ -389,15 +332,13 @@ with tab_all:
             key=f"save_{selected_row_num}",
         ):
           sheet = get_worksheet()
+          # 更新 A~C 欄：日期、金額、備注
           sheet.update(
-              f"A{selected_row_num}:F{selected_row_num}",
+              f"A{selected_row_num}:C{selected_row_num}",
               [[
                   str(edit_date),
-                  "支出",
                   float(edit_amount),
-                  0.0,
                   edit_note,
-                  edit_payment,
               ]],
           )
           st.success("已成功更新該筆支出紀錄！")
@@ -419,12 +360,13 @@ with tab_all:
 # --- 分頁三：支出統計圖表 ---
 with tab_chart:
   if not expense_df.empty:
-    st.subheader("各付款方式支出統計")
-    pm_sum = expense_df.groupby("付款類型")["金額"].sum()
-    st.bar_chart(pm_sum, color="#B8977A")
-
     st.subheader("每日支出趨勢")
     daily_sum = expense_df.groupby("日期")["金額"].sum()
     st.line_chart(daily_sum, color="#9C7A5E")
+
+    st.subheader("每月支出統計")
+    expense_df["月份"] = expense_df["日期"].str.slice(0, 7)
+    monthly_sum = expense_df.groupby("月份")["金額"].sum()
+    st.bar_chart(monthly_sum, color="#B8977A")
   else:
-    st.info("目前還沒有支出紀錄，新增一筆來看看統計圖表吧！") 
+    st.info("目前還沒有支出紀錄，新增一筆來看看統計圖表吧！")
