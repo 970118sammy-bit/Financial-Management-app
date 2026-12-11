@@ -207,15 +207,46 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# 5. 新增團購訂單區塊（只需輸入單品金額與數量，系統自動算總金額）
+# 5. 新增團購訂單區塊（支援從歷史品項下拉選擇，也可手動輸入新品項）
 with st.expander("➕ 新增一筆團購登記", expanded=True):
   buyer = st.text_input("購買人", placeholder="例如：小美、王媽媽、宏仔")
-  product = st.text_input("購買的商品", placeholder="例如：草莓大福、原味生乳捲")
+
+  # 建立歷史商品與最近一次單價的對照表
+  existing_products = []
+  price_lookup = {}
+  if not df.empty:
+    valid_df = df[df["購買商品"] != ""]
+    existing_products = list(dict.fromkeys(valid_df["購買商品"].tolist()))
+    for _, r in valid_df.iterrows():
+      price_lookup[r["購買商品"]] = float(r["單品金額"])
+
+  NEW_ITEM_OPTION = "➕ 手動輸入新品項..."
+  product_options = [NEW_ITEM_OPTION] + existing_products
+
+  selected_option = st.selectbox(
+      "購買的商品（可直接選取已登記過的品項，或選第一項手動輸入）",
+      options=product_options,
+  )
+
+  if selected_option == NEW_ITEM_OPTION:
+    product = st.text_input(
+        "輸入新商品名稱", placeholder="例如：草莓大福、原味生乳捲"
+    )
+    default_price = 0.0
+  else:
+    product = selected_option
+    default_price = price_lookup.get(selected_option, 0.0)
 
   col1, col2 = st.columns(2)
   with col1:
+    # 綁定 key 讓切換不同舊商品時，單品金額自動帶入該商品的價格
     unit_price = st.number_input(
-        "單品金額（每件價格）", min_value=0.0, value=0.0, step=10.0, format="%.0f"
+        "單品金額（每件價格）",
+        min_value=0.0,
+        value=float(default_price),
+        step=10.0,
+        format="%.0f",
+        key=f"price_input_{selected_option}",
     )
   with col2:
     qty = st.number_input("購買數量", min_value=1, value=1, step=1)
