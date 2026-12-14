@@ -176,7 +176,13 @@ SCOPES = [
     "https://www.googleapis.com/auth/spreadsheets",
     "https://www.googleapis.com/auth/drive",
 ]
-PAYMENT_METHODS = ["Line Pay", "街口支付", "iPass MONEY", "現金"]
+PAYMENT_METHODS = [
+    "Line Pay",
+    "街口支付",
+    "iPass MONEY",
+    "Line Bank（金融卡）",
+    "現金",
+]
 
 
 @st.cache_resource
@@ -218,7 +224,6 @@ def load_data():
 
 df = load_data()
 
-# 主標題（已移除下方虛線標語框）
 st.title("🐷🐷 記賬本")
 
 # 4. 總覽儀表板（柔和奶茶風三卡片：所有時間累計）
@@ -413,7 +418,7 @@ with tab_all:
       pm_index = (
           PAYMENT_METHODS.index(current_pm)
           if current_pm in PAYMENT_METHODS
-          else 3
+          else len(PAYMENT_METHODS) - 1
       )
       edit_payment = st.radio(
           "修改付款類型",
